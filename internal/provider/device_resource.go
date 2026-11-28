@@ -6,6 +6,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"html"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -410,12 +411,12 @@ func (r *DeviceResource) applyCustomConfig(ctx context.Context, data DeviceResou
 // ctrld_custom_config) untouched.
 func (r *DeviceResource) updateModelFromDevice(data *DeviceResourceModel, device controld.Device) {
 	data.ID = types.StringValue(device.PK)
-	data.Name = types.StringValue(device.Name)
+	data.Name = types.StringValue(html.UnescapeString(device.Name))
 	data.ProfileID = types.StringValue(device.Profile.PK)
 	if device.Icon != nil {
 		data.Icon = types.StringValue(string(*device.Icon))
 	}
-	data.Desc = types.StringValue(device.Desc)
+	data.Desc = types.StringValue(html.UnescapeString(device.Desc))
 	data.Status = types.Int64Value(int64(device.Status))
 	data.LegacyIPv4Status = types.BoolValue(bool(device.LegacyIPv4.Status))
 	data.LearnIP = types.BoolValue(bool(device.LearnIP))
