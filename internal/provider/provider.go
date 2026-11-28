@@ -102,6 +102,7 @@ func (p *ControldProvider) Resources(ctx context.Context) []func() resource.Reso
 		NewServiceResource,
 		NewFilterResource,
 		NewEndpointScheduleResource,
+		NewProfileOptionResource,
 	}
 }
 
@@ -109,6 +110,7 @@ func (p *ControldProvider) DataSources(ctx context.Context) []func() datasource.
 	return []func() datasource.DataSource{
 		NewProfileDataSource,
 		NewProfilesDataSource,
+		NewProfileOptionsDataSource,
 		NewDeviceDataSource,
 		NewDevicesDataSource,
 		NewRuleFoldersDataSource,
