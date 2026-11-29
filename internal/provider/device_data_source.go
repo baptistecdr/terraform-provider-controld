@@ -6,6 +6,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"html"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -168,9 +169,9 @@ func deviceDataSourceAttributes(singular bool) map[string]schema.Attribute {
 func deviceToDataSourceModel(device controld.Device) DeviceDataSourceModel {
 	data := DeviceDataSourceModel{
 		ID:               types.StringValue(device.PK),
-		Name:             types.StringValue(device.Name),
+		Name:             types.StringValue(html.UnescapeString(device.Name)),
 		ProfileID:        types.StringValue(device.Profile.PK),
-		Desc:             types.StringValue(device.Desc),
+		Desc:             types.StringValue(html.UnescapeString(device.Desc)),
 		Status:           types.Int64Value(int64(device.Status)),
 		LegacyIPv4Status: types.BoolValue(bool(device.LegacyIPv4.Status)),
 		LearnIP:          types.BoolValue(bool(device.LearnIP)),
