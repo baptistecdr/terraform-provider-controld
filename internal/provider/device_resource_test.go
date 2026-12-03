@@ -28,6 +28,9 @@ func TestAccDeviceResource(t *testing.T) {
 					resource.TestCheckResourceAttrPair("controld_device.test", "profile_id", "controld_profile.test", "id"),
 					resource.TestCheckResourceAttrSet("controld_device.test", "id"),
 					resource.TestCheckResourceAttrSet("controld_device.test", "device_id"),
+					resource.TestCheckResourceAttrSet("controld_device.test", "resolvers.uid"),
+					resource.TestCheckResourceAttrSet("controld_device.test", "resolvers.doh"),
+					resource.TestCheckResourceAttrSet("controld_device.test", "resolvers.dot"),
 				),
 			},
 			// ImportState testing
@@ -43,6 +46,7 @@ func TestAccDeviceResource(t *testing.T) {
 				Config: testAccDeviceResourceConfig(profileName, renamed, "desktop-mac"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("controld_device.test", "name", renamed),
+					resource.TestCheckResourceAttrSet("controld_device.test", "resolvers.doh"),
 				),
 			},
 			// Updating a non-name attribute must not resend the unchanged name,

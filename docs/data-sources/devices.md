@@ -39,6 +39,18 @@ Read-Only:
 - `legacy_ipv4_status` (Boolean) Whether legacy IPv4 resolving is enabled for this device.
 - `name` (String) The name of the device.
 - `profile_id` (String) The identifier of the profile applied to this device.
+- `resolvers` (Attributes) DNS resolver endpoints returned by ControlD. Unavailable IPv4 and IPv6 addresses are represented as empty lists. (see [below for nested schema](#nestedatt--devices--resolvers))
 - `restricted` (Boolean) Whether the device is restricted to learned IPs only.
 - `stats` (Number) The analytics level for the device.
 - `status` (Number) The device status.
+
+<a id="nestedatt--devices--resolvers"></a>
+### Nested Schema for `devices.resolvers`
+
+Read-Only:
+
+- `doh` (String) The DNS-over-HTTPS resolver URL.
+- `dot` (String) The DNS-over-TLS resolver hostname.
+- `uid` (String) The resolver identifier.
+- `v4` (List of String) The IPv4 resolver addresses, in API order.
+- `v6` (List of String) The IPv6 resolver addresses, in API order.

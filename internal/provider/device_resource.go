@@ -66,6 +66,7 @@ type DeviceResourceModel struct {
 	DDNSExtHost       types.String `tfsdk:"ddns_ext_host"`
 	CtrldCustomConfig types.String `tfsdk:"ctrld_custom_config"`
 	DeviceID          types.String `tfsdk:"device_id"`
+	Resolvers         types.Object `tfsdk:"resolvers"`
 }
 
 func (r *DeviceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -76,6 +77,7 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a ControlD device. A device represents an endpoint (computer, phone, router, ...) that resolves DNS through a ControlD profile.",
 		Attributes: map[string]schema.Attribute{
+			"resolvers": deviceResolversResourceAttribute(),
 			"id": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "The device identifier (PK).",
@@ -421,6 +423,7 @@ func (r *DeviceResource) updateModelFromDevice(data *DeviceResourceModel, device
 	data.LegacyIPv4Status = types.BoolValue(bool(device.LegacyIPv4.Status))
 	data.LearnIP = types.BoolValue(bool(device.LearnIP))
 	data.DeviceID = types.StringValue(device.DeviceID)
+	data.Resolvers = deviceResolversValue(device.Resolvers)
 
 	if device.Stats != nil {
 		data.Stats = types.Int64Value(int64(*device.Stats))
