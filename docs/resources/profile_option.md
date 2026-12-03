@@ -3,12 +3,12 @@
 page_title: "controld_profile_option Resource - controld"
 subcategory: ""
 description: |-
-  Manages a single option of a ControlD profile (for example safesearch or ttl_blck). Use the controld_profile_options data source to list the available options. Options always exist on a profile, so deleting this resource disables the option. The ControlD API cannot read back a profile's option values, so changes made outside Terraform are not detected.
+  Manages a single option of a ControlD profile (for example safesearch or ttl_blck). Use the controld_profile_options data source to list the available options. Options always exist on a profile, so deleting this resource disables the option. Enabled option values are read back from the profile list; disabled options are omitted by the API.
 ---
 
 # controld_profile_option (Resource)
 
-Manages a single option of a ControlD profile (for example `safesearch` or `ttl_blck`). Use the `controld_profile_options` data source to list the available options. Options always exist on a profile, so deleting this resource disables the option. The ControlD API cannot read back a profile's option values, so changes made outside Terraform are not detected.
+Manages a single option of a ControlD profile (for example `safesearch` or `ttl_blck`). Use the `controld_profile_options` data source to list the available options. Options always exist on a profile, so deleting this resource disables the option. Enabled option values are read back from the profile list; disabled options are omitted by the API.
 
 ## Example Usage
 

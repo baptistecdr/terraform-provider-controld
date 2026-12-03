@@ -5,6 +5,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -32,8 +33,8 @@ func NewProfileOptionResource() resource.Resource {
 // ProfileOptionResource manages a single option of a ControlD profile. Options
 // always exist on a profile, so Create and Update both call
 // UpdateProfilesOption, and Delete disables the option rather than removing
-// anything. The ControlD API has no endpoint to read back a profile's current
-// option values, so Read keeps the last applied state.
+// anything. Read retrieves enabled options from the profile list; disabled
+// options are omitted by the API.
 type ProfileOptionResource struct {
 	client *controld.API
 }
@@ -52,7 +53,7 @@ func (r *ProfileOptionResource) Metadata(ctx context.Context, req resource.Metad
 
 func (r *ProfileOptionResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a single option of a ControlD profile (for example `safesearch` or `ttl_blck`). Use the `controld_profile_options` data source to list the available options. Options always exist on a profile, so deleting this resource disables the option. The ControlD API cannot read back a profile's option values, so changes made outside Terraform are not detected.",
+		MarkdownDescription: "Manages a single option of a ControlD profile (for example `safesearch` or `ttl_blck`). Use the `controld_profile_options` data source to list the available options. Options always exist on a profile, so deleting this resource disables the option. Enabled option values are read back from the profile list; disabled options are omitted by the API.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -119,7 +120,42 @@ func (r *ProfileOptionResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	// The API cannot read back a profile's option values; keep the state as is.
+	profiles, err := r.client.ListProfiles(ctx)
+	if err != nil {
+		resp.Diagnostics.AddError("Unable to Read Profile Option", err.Error())
+		return
+	}
+
+	valueWasNull := data.Value.IsNull()
+	found, err := readProfileOption(&data, profiles)
+	if err != nil {
+		resp.Diagnostics.AddError("Unable to Read Profile Option", err.Error())
+		return
+	}
+	if !found {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+
+	// The API also returns a numeric value for toggles (usually 1), but the
+	// Terraform value is omitted for those options. On import, a missing value
+	// could equally mean a field or dropdown, so consult the option catalog.
+	if data.Status.ValueBool() && valueWasNull && !data.Value.IsNull() {
+		options, err := r.client.ListProfilesOptions(ctx)
+		if err != nil {
+			resp.Diagnostics.AddError("Unable to Read Profile Option Type", err.Error())
+			return
+		}
+		isToggle, err := optionIsToggle(data.Name.ValueString(), options)
+		if err != nil {
+			resp.Diagnostics.AddError("Unable to Read Profile Option Type", err.Error())
+			return
+		}
+		if isToggle {
+			data.Value = types.StringNull()
+		}
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -158,9 +194,8 @@ func (r *ProfileOptionResource) Delete(ctx context.Context, req resource.DeleteR
 	}
 }
 
-// ImportState accepts an identifier of the form "profile_id/name". Because the
-// API cannot read option values, status and value are set from configuration on
-// the next apply.
+// ImportState accepts an identifier of the form "profile_id/name". Read
+// populates the current status and value of enabled options after import.
 func (r *ProfileOptionResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	profileID, name, ok := strings.Cut(req.ID, "/")
 	if !ok || profileID == "" || name == "" {
@@ -172,6 +207,53 @@ func (r *ProfileOptionResource) ImportState(ctx context.Context, req resource.Im
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("profile_id"), profileID)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("status"), false)...)
+}
+
+func optionIsToggle(name string, options []controld.ProfilesOption) (bool, error) {
+	for _, option := range options {
+		if option.PK == name {
+			return option.Type == controld.Toggle, nil
+		}
+	}
+	return false, fmt.Errorf("option %q was not found in the option catalog", name)
+}
+
+// readProfileOption updates state from the profile list. The absence of an
+// option means it is disabled, but its last value cannot be read while disabled.
+// A missing profile, unlike a missing option, means the resource is gone.
+func readProfileOption(data *ProfileOptionResourceModel, profiles []controld.Profile) (bool, error) {
+	for _, profile := range profiles {
+		if profile.PK != data.ProfileID.ValueString() {
+			continue
+		}
+		if profile.Details == nil {
+			return true, fmt.Errorf("profile %q did not include option details", profile.PK)
+		}
+		data.Status = types.BoolValue(false)
+		for _, option := range profile.Details.Options.Data {
+			if option.PK != data.Name.ValueString() {
+				continue
+			}
+			data.Status = types.BoolValue(true)
+			switch value := option.Value.(type) {
+			case nil:
+				data.Value = types.StringNull()
+			case string:
+				data.Value = types.StringValue(value)
+			case float64, bool:
+				data.Value = types.StringValue(fmt.Sprint(value))
+			default:
+				encoded, err := json.Marshal(value)
+				if err != nil {
+					return true, fmt.Errorf("encode option %q value: %w", option.PK, err)
+				}
+				data.Value = types.StringValue(string(encoded))
+			}
+			break
+		}
+		return true, nil
+	}
+	return false, nil
 }
 
 func (r *ProfileOptionResource) applyOption(ctx context.Context, data *ProfileOptionResourceModel, diags *diag.Diagnostics) {
