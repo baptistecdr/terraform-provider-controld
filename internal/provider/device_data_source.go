@@ -43,6 +43,7 @@ type DeviceDataSourceModel struct {
 	DDNSStatus       types.Bool   `tfsdk:"ddns_status"`
 	DDNSSubdomain    types.String `tfsdk:"ddns_subdomain"`
 	DeviceID         types.String `tfsdk:"device_id"`
+	Resolvers        types.Object `tfsdk:"resolvers"`
 }
 
 func (d *DeviceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -109,6 +110,7 @@ func (d *DeviceDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 // are optional lookup keys; otherwise they are computed only.
 func deviceDataSourceAttributes(singular bool) map[string]schema.Attribute {
 	return map[string]schema.Attribute{
+		"resolvers": deviceResolversDataSourceAttribute(),
 		"id": schema.StringAttribute{
 			Optional:            singular,
 			Computed:            true,
@@ -176,6 +178,7 @@ func deviceToDataSourceModel(device controld.Device) DeviceDataSourceModel {
 		LegacyIPv4Status: types.BoolValue(bool(device.LegacyIPv4.Status)),
 		LearnIP:          types.BoolValue(bool(device.LearnIP)),
 		DeviceID:         types.StringValue(device.DeviceID),
+		Resolvers:        deviceResolversValue(device.Resolvers),
 	}
 	if device.Icon != nil {
 		data.Icon = types.StringValue(string(*device.Icon))
