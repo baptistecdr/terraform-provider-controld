@@ -38,7 +38,11 @@ data "controld_device" "by_name" {
   name = controld_device.test.name
 }
 
-data "controld_devices" "all" {}
+data "controld_devices" "all" {
+  # Without a dependency, Terraform reads this data source at plan time,
+  # before controld_device.test exists, so it would be missing from the list.
+  depends_on = [controld_device.test]
+}
 `, profileName, deviceName),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrPair("data.controld_device.by_id", "name", "controld_device.test", "name"),
