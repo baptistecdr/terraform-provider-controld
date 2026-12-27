@@ -3,12 +3,12 @@
 page_title: "controld_filter Resource - controld"
 subcategory: ""
 description: |-
-  Enables or disables a native ControlD filter list (e.g. malware, ads) for a profile. Filters are predefined by ControlD (see the controld_native_filters data source for the full catalog); deleting this resource disables the filter.
+  Enables or disables a native (e.g. malware, ads) or third-party (e.g. Hagezi) filter list for a profile. Filters are predefined by ControlD (see the controld_native_filters and controld_external_filters data sources for the full catalog); deleting this resource disables the filter.
 ---
 
 # controld_filter (Resource)
 
-Enables or disables a native ControlD filter list (e.g. malware, ads) for a profile. Filters are predefined by ControlD (see the `controld_native_filters` data source for the full catalog); deleting this resource disables the filter.
+Enables or disables a native (e.g. malware, ads) or third-party (e.g. Hagezi) filter list for a profile. Filters are predefined by ControlD (see the `controld_native_filters` and `controld_external_filters` data sources for the full catalog); deleting this resource disables the filter.
 
 ## Example Usage
 
@@ -25,7 +25,7 @@ resource "controld_filter" "malware" {
 
 ### Required
 
-- `filter` (String) The filter identifier (PK), as returned by the `controld_native_filters` data source.
+- `filter` (String) The filter identifier (PK), as returned by the `controld_native_filters` or `controld_external_filters` data source.
 - `profile_id` (String) The identifier of the profile this filter belongs to.
 - `status` (Boolean) Whether the filter is enabled.
 
